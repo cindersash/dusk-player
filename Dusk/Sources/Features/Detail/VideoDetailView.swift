@@ -170,6 +170,7 @@ struct VideoDetailView: View {
         #if os(tvOS)
         HStack(spacing: detailHeroActionSpacing) {
             playButton(details)
+            playFromStartButton(details)
             downloadButton(details)
             subtitleSearchButton()
             watchedButton()
@@ -179,7 +180,10 @@ struct VideoDetailView: View {
         // Primary fills the stack width; the secondary row sits centered beneath
         // it on iPhone and at the text column's leading edge on iPad.
         VStack(alignment: usesFullWidthActionButtons ? .center : .leading, spacing: detailHeroActionSpacing) {
-            playButton(details)
+            HStack(spacing: detailHeroActionSpacing) {
+                playButton(details)
+                playFromStartButton(details)
+            }
 
             HStack(spacing: detailHeroActionSpacing) {
                 downloadButton(details)
@@ -235,6 +239,27 @@ struct VideoDetailView: View {
                 }
             }
             #endif
+        }
+    }
+
+    /// Visible "start over" action beside Resume; hidden until there is a
+    /// saved position. Shares the context menu's `playFromStart` flow.
+    @ViewBuilder
+    private func playFromStartButton(_ details: PlexMediaDetails) -> some View {
+        if viewModel.resumePositionSeconds != nil,
+           !viewModel.isUsingCachedData || viewModel.isPlayableOffline {
+            Button {
+                Task {
+                    await playback.playFromStart(
+                        id: details.id,
+                        placeholder: PlaybackPlaceholder(details: details)
+                    )
+                }
+            } label: {
+                DetailHeroSecondaryIconLabel(systemImage: "arrow.counterclockwise", title: "Play from Beginning")
+            }
+            .detailHeroNativeSecondaryButtonStyle()
+            .accessibilityLabel("Play from Beginning")
         }
     }
 

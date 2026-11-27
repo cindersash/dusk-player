@@ -227,6 +227,7 @@ struct MovieDetailView: View {
         #if os(tvOS)
         HStack(spacing: detailHeroActionSpacing) {
             playButton(details)
+            playFromStartButton(details)
             trailerButton(details)
             downloadButton(details)
             subtitleSearchButton()
@@ -239,7 +240,10 @@ struct MovieDetailView: View {
         // Primary fills the stack width; the secondary row sits centered beneath
         // it on iPhone and at the text column's leading edge on iPad.
         VStack(alignment: usesFullWidthActionButtons ? detailHeroActionStackAlignment : .leading, spacing: detailHeroActionSpacing) {
-            playButton(details)
+            HStack(spacing: detailHeroActionSpacing) {
+                playButton(details)
+                playFromStartButton(details)
+            }
 
             HStack(spacing: detailHeroActionSpacing) {
                 trailerButton(details)
@@ -276,7 +280,7 @@ struct MovieDetailView: View {
         .detailHeroNativePrimaryButtonStyle()
         .disabled(viewModel.isUsingCachedData && !viewModel.isPlayableOffline)
         .contextMenu {
-            // The button resumes; long-press / right-click starts over (#83).
+            // The button resumes; the icon beside it (and long-press) starts over (#83).
             if viewModel.resumePositionSeconds != nil,
                !viewModel.isUsingCachedData || viewModel.isPlayableOffline {
                 Button {
@@ -313,6 +317,27 @@ struct MovieDetailView: View {
                 }
             }
             #endif
+        }
+    }
+
+    /// Visible "start over" action beside Resume; hidden until there is a
+    /// saved position. Shares the context menu's `playFromStart` flow.
+    @ViewBuilder
+    private func playFromStartButton(_ details: PlexMediaDetails) -> some View {
+        if viewModel.resumePositionSeconds != nil,
+           !viewModel.isUsingCachedData || viewModel.isPlayableOffline {
+            Button {
+                Task {
+                    await playback.playFromStart(
+                        id: viewModel.resumeDetails?.id ?? details.id,
+                        placeholder: PlaybackPlaceholder(details: details)
+                    )
+                }
+            } label: {
+                DetailHeroSecondaryIconLabel(systemImage: "arrow.counterclockwise", title: "Play from Beginning")
+            }
+            .detailHeroNativeSecondaryButtonStyle()
+            .accessibilityLabel("Play from Beginning")
         }
     }
 
