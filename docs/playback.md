@@ -1102,15 +1102,15 @@ Apple TVs generally do not, while the announced A19 Apple TV does.
 | --- | --- | --- |
 | Hardware AV1, compatible MP4/MOV/M4V tracks | Original file | AVPlayer |
 | Hardware AV1, MKV or incompatible native tracks | Plex fMP4 video copy; audio copied or converted to E-AC-3 | AVPlayer |
-| No hardware AV1, dav1d present, recent device, SDR ≤1920×1080, ≤30 fps, ≤20 Mbps | Original file | VLCKit |
-| HDR without hardware decode, older device, missing decoder, unknown dimensions, above software budget, or failed local/remux playback | Uncapped Plex HEVC/H.264 conversion | AVPlayer |
+| No hardware AV1, dav1d present — any resolution, frame rate, bitrate, color or container | Original file | VLCKit |
+| Missing decoder, or failed local/remux playback | Uncapped Plex HEVC/H.264 conversion | AVPlayer |
 
-The software budget starts at iPhone13,* (A14), iPad13,* (A14/M1), and
-AppleTV11,* (A12). It is conservative policy, not an on-device benchmark.
-Explicit SDR transfer metadata permits 10-bit SDR; missing color metadata on
-10-bit media is treated conservatively. AV1 HDR/DV never enters VLC, including
-forced engines, enhanced subtitles, sidecar mounts and remux failure recovery.
-Unsupported AV1 downloads report that an online conversion is needed.
+Software decode is deliberately unrestricted: dav1d handles every AV1 profile
+on the CPU, and a file that stutters is a device limitation, not a reason to
+transcode. HDR/DV AV1 can therefore reach VLC — its output is not tone-mapped,
+so HDR may look washed out or clipped. A runtime decode failure still falls
+back to the Plex server stream. Unsupported AV1 downloads report that an
+online conversion is needed.
 
 Hardware MKV delivery reuses `requestSpatialAudioRemux` and `.spatialAudio`:
 AV1 is added to the fMP4 target only on a hardware-capable client, independently
@@ -1130,7 +1130,7 @@ pickers use Plex stream IDs for both remux and AV1 server-conversion sessions;
 changes rebuild the session at the current position. Failed replacements keep
 the current session and release the rejected server session.
 
-Verification: `AV1RoutingTests` injects hardware, software-only, old-device and
+Verification: `AV1RoutingTests` injects hardware, software-only and
 missing-decoder capabilities, plus HDR, frame rate, size and selected-track
 request cases. `scripts/create_av1_demo_samples.sh` creates silent 1080p MKV,
 MP4 and 4K HDR10 MKV fixtures (two audio languages and an SRT sidecar for SDR).

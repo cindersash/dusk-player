@@ -5,10 +5,9 @@ import Testing
 @Suite("AV1 routing and Plex capabilities")
 @MainActor
 struct AV1RoutingTests {
-    private let hardware = AV1PlaybackCapabilities(hardwareDecode: true, softwareDecode: true, supports1080pSoftware: true)
-    private let software = AV1PlaybackCapabilities(hardwareDecode: false, softwareDecode: true, supports1080pSoftware: true)
-    private let oldDevice = AV1PlaybackCapabilities(hardwareDecode: false, softwareDecode: true, supports1080pSoftware: false)
-    private let missingDecoder = AV1PlaybackCapabilities(hardwareDecode: false, softwareDecode: false, supports1080pSoftware: true)
+    private let hardware = AV1PlaybackCapabilities(hardwareDecode: true, softwareDecode: true)
+    private let software = AV1PlaybackCapabilities(hardwareDecode: false, softwareDecode: true)
+    private let missingDecoder = AV1PlaybackCapabilities(hardwareDecode: false, softwareDecode: false)
 
     @Test(arguments: ["mp4", "mov", "m4v"])
     func hardwareNativeContainer(container: String) throws {
@@ -27,47 +26,36 @@ struct AV1RoutingTests {
     }
 
     @Test(arguments: ["mkv", "mp4"])
-    func software1080pSDR(container: String) throws {
+    func softwareDirectPlayAnyContainer(container: String) throws {
         let decision = StreamResolver.evaluate(media: try media(container: container), av1Capabilities: software)
         #expect(decision.engine == .vlcKit)
         #expect(!decision.requiresServerTranscode)
     }
 
     @Test(arguments: ["smpte2084", "arib-std-b67"])
-    func noHardwareHDRNeverUsesVLC(transfer: String) throws {
-        let source = try media(transfer: transfer)
-        let decision = StreamResolver.evaluate(media: source, forceVLCKit: true, av1Capabilities: software)
+    func softwareHDRStillDirectPlays(transfer: String) throws {
+        let decision = StreamResolver.evaluate(media: try media(transfer: transfer), av1Capabilities: software)
+        #expect(decision.engine == .vlcKit)
+        #expect(!decision.requiresServerTranscode)
+    }
+
+    @Test func softwareIgnoresResolutionFrameRateAndBitrate() throws {
+        for source in [try media(width: 3840, height: 2160), try media(fps: 60), try media(width: 0), try media(bitrate: 100_000)] {
+            let decision = StreamResolver.evaluate(media: source, av1Capabilities: software)
+            #expect(decision.engine == .vlcKit)
+            #expect(!decision.requiresServerTranscode)
+        }
+    }
+
+    @Test func missingDecoderRequiresConversion() throws {
+        let decision = StreamResolver.evaluate(media: try media(), av1Capabilities: missingDecoder)
         #expect(decision.engine == .avPlayer)
         #expect(decision.requiresServerTranscode)
-        #expect(!StreamResolver.canRemuxAV1(source, capabilities: software))
-    }
-
-    @Test func softwareBudgetRequiresConversion() throws {
-        for source in [try media(width: 3840, height: 2160), try media(fps: 60), try media(width: 0), try media(bitrate: 30_000)] {
-            #expect(StreamResolver.evaluate(media: source, av1Capabilities: software).requiresServerTranscode)
-        }
-    }
-
-    @Test func olderOrMissingDecoderRequiresConversion() throws {
-        for capability in [oldDevice, missingDecoder] {
-            let decision = StreamResolver.evaluate(media: try media(), av1Capabilities: capability)
-            #expect(decision.engine == .avPlayer)
-            #expect(decision.requiresServerTranscode)
-        }
     }
 
     @Test func unsupportedNativeTracksUseServer() throws {
         for source in [try media(container: "mp4", audio: "opus"), try media(container: "mp4", subtitle: "pgs")] {
             #expect(StreamResolver.evaluate(media: source, av1Capabilities: hardware).requiresServerTranscode)
-        }
-    }
-
-    @Test func conservativeDeviceGenerations() {
-        for machine in ["iPhone13,1", "iPad13,1", "AppleTV11,1", "AppleTV14,1"] {
-            #expect(AV1PlaybackCapabilities.supportsSoftwareDecode(machine: machine))
-        }
-        for machine in ["iPhone12,1", "iPad11,1", "AppleTV6,2", "unknown"] {
-            #expect(!AV1PlaybackCapabilities.supportsSoftwareDecode(machine: machine))
         }
     }
 

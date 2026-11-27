@@ -17,7 +17,7 @@ import Foundation
 ///   and all subtitles are either tx3g/mov_text (embedded) or external text
 ///   (srt/vtt).
 /// - **VLCKit** for everything else: MKV/AVI/WMV containers, 10-bit H.264
-///   (Hi10P), budgeted SDR AV1 software decode (see StreamResolver+AV1),
+///   (Hi10P), AV1 software decode via dav1d (see StreamResolver+AV1),
 ///   DTS/TrueHD audio, PGS/ASS/SSA subtitles, or any combination outside the
 ///   AVPlayer set.
 enum StreamResolver {
